@@ -57,7 +57,9 @@ Guide by @heimdall_bull on X and @the_wizard on Arcade.
 ## Part 3. Launching a game, step by step
 
 1. **Pick a tag.** Lowercase letters, digits and `-`, 1 to 32 characters, not starting with `-`. Check no live game
-   has it (the read `explorer.hdplay` with no tag lists every game).
+   has it (the read `explorer.hdplay` with no tag lists every game). **Claim it before you show it:** your first
+   deploy should be a small one with its items listed in it (step 8). A listings file names the tag before the deploy
+   is in, so it is for later series, once the tag is yours.
 2. **Make the item files** (pictures or HTML pages). Plain text and JSON can't be items.
 3. **Inscribe every item from the wallet that will sign the deploy, to that same wallet's own address.** Don't move
    them afterwards. An item only counts if, at the deploy's block, it was signed by the deploying key, first sent to
@@ -74,7 +76,7 @@ Guide by @heimdall_bull on X and @the_wizard on Arcade.
 8. **Inscribe the deploy with `"test": true`** from the owner wallet, to its own address. Series 1 needs at least 10
    valid items or the whole deploy is ignored. Test items work fully and indexes mark them TEST. Every op is one line
    ending in `,"sig":"…"}` (spec section 1.3); nothing may follow the closing `}`.
-   **Big drop?** A deploy or series is at most 524,288 bytes, about 1,000 items with offers. For more, inscribe a
+   **Big drop?** For a new game, claim the tag with a small deploy first; then: a deploy or series is at most 524,288 bytes, about 1,000 items with offers. For more, inscribe a
    **listings file** first (`{"p":"hdplay","op":"items","tag":…,"n":1,"items":[…]}`, up to 8 MB and 10,000 entries,
    same wallet, to its own address), wait until the file and every item are confirmed, then the deploy or series with `"items": "<its id>"`
    (spec section 5.1). Listings files are active on Dogecoin from block 6,520,880. Order: the items, then the file,
@@ -88,7 +90,7 @@ Guide by @heimdall_bull on X and @the_wizard on Arcade.
 12. **Go live:** inscribe the real `series` with `n` 1 and no `test`. From that block the test items are inactive;
     tag, settings, owner and `pay_to` carry on. Test items still at the owner's address may be listed again in it.
 13. **Get played within 262,800 blocks (about 6 months) of the deploy.** One real opening, market sale of a listed item or
-    mint keeps the game forever. Test actions, and a Dogemap sold with its world, don't count. A lapsed game's tag is freed.
+    mint keeps the game forever. Test actions, and a Dogemap sold with its world, don't count. A lapsed game's tag is freed. (Coming: each tag and each game name claimed only once, for good: spec section 1.4.)
 14. Later: more `series` (each `n` fixed once real), `minters` so the owner key can stay offline, `owner` to hand the
     game over, `close` to end making for good (players keep everything).
 
@@ -166,6 +168,9 @@ game needs its `tag`**; there is no default game.
 
 How the page reaches the index (an HTTP or JSON-RPC call, a library its host gives it) depends on where it runs; the
 names, arguments and answers are the same everywhere. Below, `read(name, args)` stands for that call.
+
+An opening's `roll` and `seed` are final once it has **3 confirmations** (its `height` and 2 blocks on top): if its
+block is replaced, it is read again from the new one. Show a roll as settled, and give anything for it, only then.
 
 ### 5.2 What the player's wallet does (the player confirms each)
 | Job | How |
@@ -392,6 +397,14 @@ fee, a fixed deploy) should put a field of its own in it, such as `"nonce"`, tha
 - 1 to 32 characters: lowercase `a-z`, digits `0-9` and `-`, not starting with `-`.
 - The **first valid deploy** of a tag owns it. A later deploy of the same tag is ignored while the first is live.
 - A tag is free again when its game lapses (section 3). A closed game still holds its tag.
+- **Coming: each tag and each game name is claimed only once.** Proposed, not in force yet; it will
+  apply from a block height set when it ships, and this guide will give the height then. From that height:
+  - a tag, once a valid deploy has claimed it, is **never free again**, even when its game lapses;
+  - a game's `name` (compared with capitals ignored, spaces cut off both ends and runs of spaces read as one) is
+    claimed by the first game to use it, in its deploy or an `update`, and stays that game's. A deploy whose name is
+    already claimed is ignored; an `update` to a claimed name skips the name (the rest still counts);
+  - names and tags of games deployed before the height are claimed in the order of their deploys.
+  It can't stop look-alike names (`D0geCraft`): players should still check the tag and the deploy id.
 
 #### 1.5 Units
 
@@ -440,6 +453,11 @@ tests). Before it:
 
 "Before" and "after" always mean **inscription number** order: an earlier block, or earlier in the same block. Every
 op is applied at its own block, in that order.
+
+Within a block, transactions are taken one at a time in block order. In each, the moves of items and Dogemaps it
+makes come first, then the inscription it completes, if any. So an op sees where things are as of its own
+transaction: moves in earlier transactions of the block, and in its own, count before it; moves later in the block
+don't.
 
 ---
 
@@ -608,6 +626,11 @@ pick: walk the table in its written order; at each entry, if r < its weight, tha
 Every opening also shows its `seed`, so a game can draw more from it (`seed + ":1"`, `":2"`…) with the same rule. The
 index itself only draws `":0"`.
 
+**Final after 3 confirmations.** If the block an opening is in is replaced (a reorg), the opening is read again from
+the block it ends up in, with that block's hash, so its roll can change. Show a roll as settled, and give anything for
+it, only once the opening has 3 confirmations: its own block and 2 more on top (the opening's `height` against the
+chain's height).
+
 Example: item `000…0007i0`, opening `000…03efi0`, block hash `000…0034` (64 hex digits each). The seed starts
 `a971d016…`; `d` starts `9186266a`, so u = 0x9186266a ÷ 4294967296 = 0.5685. The weights sum to 100, so r = 56.85.
 It is past billy (25, leaving 31.85) and dead (25, leaving 6.85), and 6.85 < 18, so the crate gave **briggimus**.
@@ -704,6 +727,11 @@ index checks them before it opens the list. An inscription bigger than 524,288 b
 Which items are real candidates of the signer is checked when a deploy or series takes the file (section 2: a
 candidate inscribed before the deploy or series, still unmoved at its block), not when the file is born, so the result
 doesn't depend on when the file was read. The usual order is **the items, then the file, then the deploy or series**.
+
+**A new game: claim the tag first.** A listings file carries its `tag`, and the deploy has to wait until the file is
+confirmed, so anyone watching the chain sees the tag before the deploy is in, and could deploy it first: the first
+valid deploy owns a tag (section 1.4). Claim a new tag with a small deploy that lists its items itself (10 or more;
+`"test": true` is fine), then use listings files for the series after it.
 
 **2. The deploy or series**, with the file's inscription id as `items`:
 
@@ -1088,8 +1116,8 @@ The first opening that counts is the only one. A roll (section 4) is drawn from 
 (section 3).
 
 What an opening gives inside a game is the game's to decide; the index only records the opening. DogeCraft gives a
-supply crate's supplies **once, at opening**, to the opener, on the map named in it, if `mapOk` is true when the
-opening is in a block. After that they are ordinary blocks in that map's save. Sending the opened crate away later
+supply crate's supplies **once, at opening**, to the opener, on the map named in it, if `mapOk` is true once the
+opening has 3 confirmations. After that they are ordinary blocks in that map's save. Sending the opened crate away later
 doesn't take them back, and whoever receives it gets nothing, because they didn't open it and it can't be opened
 again. If the map changes hands, the supplies go with the map's save under the save rules (section 8.1): with
 `carry`, the world goes to the new holder with them; without it, the new holder starts with an empty map.
@@ -1221,7 +1249,8 @@ Every op also has `p: "hdplay"`, `tag`, `op`, and `sig` last (section 1.3). Unkn
    whatever its `op`**, and only after that are its own rules applied: its size for its op (13.1), who it must be
    first sent to, and the rest. So an op that fails those later checks still can't be sent again unchanged.
 4. **Moves** of items and Dogemaps are followed as they happen in each transaction (ordinal rules). A move can end a
-   listing or offer, complete a sale (section 7.2), pay an owed fee, or carry a save (section 8).
+   listing or offer, complete a sale (section 7.2), pay an owed fee, or carry a save (section 8). They are applied
+   transaction by transaction with the ops (section 1.8): a transaction's moves, then its inscription.
 5. Everything is undone with its block when a block is disconnected.
 
 #### 13.3 Making a drop (a deploy or a new series)
@@ -1237,7 +1266,7 @@ Every op also has `p: "hdplay"`, `tag`, `op`, and `sig` last (section 1.3). Unkn
    `{"p":"hdplay","op":"items","tag":"<tag>","n":<series>,"items":[...]}`, sign it, and inscribe it from the same
    wallet to its own address. Its id is `<reveal txid>i0`. Then inscribe the deploy or series with
    `"items": "<that id>"`, signed by the same key. The file must come first: an earlier block, or earlier in the same
-   block.
+   block. For a new game, claim the tag with a small deploy first (section 5.1).
 6. Check it with `explorer.hdplay` (`tag`): the series shows its item count and its `file`. If the deploy or series
    didn't count, nothing changed: fix it and inscribe again with a new `nonce`.
 
@@ -1392,6 +1421,11 @@ that the same blocks give the same records. "Number" is an inscription number; e
 
 #### Making a game
 
+**Can someone take my tag before my deploy is in?**
+Only by deploying it first: the first valid deploy owns a tag. A deploy waiting to be mined, or a listings file (which
+names the tag), shows it to anyone watching. So claim a new tag with a small deploy, its items listed in it (`test` is
+fine), with a normal or higher fee, and use listings files once the tag is yours.
+
 **Can I test before going live?**
 Yes. Deploy with `"test": true` (or add `series` with `"test": true`). Test items work fully and are marked TEST.
 When you inscribe the real series with the same `n`, the test items stop counting and the ones still at your address
@@ -1466,7 +1500,8 @@ No. The owner and the minters can't open or list the game's items; they sell the
 
 **Can anyone predict or steer a roll?**
 No. It depends on the block hash of the block the opening lands in, which nobody knows beforehand. Anyone can check it
-afterwards from the `seed`.
+afterwards from the `seed`. A roll is final once the opening has 3 confirmations: if its block is replaced, the roll
+is drawn again from the new block's hash.
 
 **Does the order of the roll table matter?**
 Yes. The result is found by walking the table in its written order. Keep the order fixed once a series is out.
