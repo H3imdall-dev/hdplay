@@ -607,13 +607,14 @@ footer img{width:56px;image-rendering:pixelated}
   <span class="k">const</span> item = <span class="k">await</span> read(<span class="s">"explorer.hdplay_item"</span>, {id});
   <span class="k">if</span> (!item.canOpen) <span class="k">return</span> say(<span class="s">"Can't open it: "</span> + item.status);
   <span class="k">await</span> inscribe({p: <span class="s">"hdplay"</span>, op: <span class="s">"open"</span>, tag: TAG, item: id});
-  say(<span class="s">"Opening… it's revealed when the next block lands"</span>);
+  say(<span class="s">"Opening… it's revealed after 3 blocks"</span>);
 }
 
 <span class="c">// Later (poll every 30 s, or when the player comes back)</span>
 <span class="k">async function</span> reveal(id) {
   <span class="k">const</span> o = (<span class="k">await</span> read(<span class="s">"explorer.hdplay_item"</span>, {id})).open;   <span class="c">// null until it's in a block</span>
   <span class="k">if</span> (!o) <span class="k">return</span>;
+  <span class="k">if</span> (<span class="k">await</span> tip() - o.height + 1 &lt; 3) <span class="k">return</span>;   <span class="c">// final at 3 confirmations (tip(): the chain's height)</span>
   <span class="k">const</span> rarity = o.roll;                                   <span class="c">// the index's draw 0</span>
   <span class="k">const</span> cards = [];
   <span class="k">for</span> (<span class="k">let</span> k = 1; k &lt;= 5; k++) cards.push(<span class="k">await</span> draw(CARDS[rarity], o.seed, k));
@@ -1266,10 +1267,12 @@ async function open(id) {
   if (!it.canOpen) throw new Error("Can't open: " + it.status);
   await send({p: "hdplay", op: "open", tag: TAG, item: id});
 }
-// After the opening is in a block
+// Final once the opening has 3 confirmations (tip(): the chain's height). Read it again at each new
+// block until then: if its block is replaced, the roll and seed can change
 async function reveal(id) {
   const it = await read("explorer.hdplay_item", {id});
-  return it.open && {roll: it.open.roll, seed: it.open.seed};   // null until confirmed
+  if (!it.open || await tip() - it.open.height + 1 < 3) return null;   // not final yet
+  return {roll: it.open.roll, seed: it.open.seed};
 }
 // The HDPlay draw k from a seed (k = 0 is the index's own roll)
 async function draw(table, seed, k) {

@@ -198,10 +198,12 @@ async function open(id) {
   if (!it.canOpen) throw new Error("Can't open: " + it.status);
   await send({p: "hdplay", op: "open", tag: TAG, item: id});
 }
-// After the opening is in a block
+// Final once the opening has 3 confirmations (tip(): the chain's height). Read it again at each new
+// block until then: if its block is replaced, the roll and seed can change
 async function reveal(id) {
   const it = await read("explorer.hdplay_item", {id});
-  return it.open && {roll: it.open.roll, seed: it.open.seed};   // null until confirmed
+  if (!it.open || await tip() - it.open.height + 1 < 3) return null;   // not final yet
+  return {roll: it.open.roll, seed: it.open.seed};
 }
 // The HDPlay draw k from a seed (k = 0 is the index's own roll)
 async function draw(table, seed, k) {
