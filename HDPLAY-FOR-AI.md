@@ -398,9 +398,10 @@ fee, a fixed deploy) should put a field of its own in it, such as `"nonce"`, tha
 
 - 1 to 32 characters: lowercase `a-z`, digits `0-9` and `-`, not starting with `-`.
 - The **first valid deploy** of a tag owns it. A later deploy of the same tag is ignored while the first is live.
-- **A game's name is held the same way** (from Dogecoin block 6,520,880). Names are compared with capitals ignored, spaces cut off both ends and runs
-  of spaces read as one. While a game is live, its name is its own: a deploy whose name a live game holds is ignored
-  (its tag stays free), and an `update` to a name another live game holds skips the name (the rest still counts).
+- **A game's name is held the same way, and set at its deploy** (from Dogecoin block 6,523,500). Names are compared
+  with the capitals A to Z ignored, spaces cut off both ends and runs of spaces read as one. While a game is live,
+  its name is its own: a deploy whose name a live game holds is ignored (its tag stays free). A game's name is the
+  one in its deploy: an `update` can't change it.
 - A game holds its tag and name for as long as it's live. If it lapses (nothing built within 262,800 blocks, section
   3), **both are free again** for a new deploy. A built game never lapses, and a closed game still holds both.
 - This can't stop look-alike names (`D0geCraft`): players should still check the tag and the deploy id.
@@ -1042,8 +1043,8 @@ Changes settings **from a block on**. Saves and listings made before it keep the
 - While the game has only **test** series (or none), `fee_bps` and `fee_min` may go up as well as down (`fee_bps` at
   most 5000), so the real fee can be set when the game goes live. Once its first **real** series is in, they may only
   go **down**; a higher value is ignored (the rest of the update still counts).
-- `pay_to` (a valid address), `saves.max` (games with saves only) and `name` (1 to 64 characters: it can't be emptied,
-  nor take a name another live game holds, section 1.4) may change.
+- `pay_to` (a valid address) and `saves.max` (games with saves only) may change. The `name` can't: it's set at the
+  deploy, like the tag (section 1.4).
 - `"saves": {"carry": true}` turns carry on, from `from` (section 8.4); it can't be turned off. `saves.on`,
   `saves.from` and `saves.slots` can't change, and a game without saves can't gain them by update in v1.
 - Any field that isn't valid is skipped; the others still count. An update that changes nothing adds nothing.
@@ -1225,7 +1226,7 @@ Errors are plain text, such as `no HDPlay game holds the tag x`, `x is not an it
 | `series` | owner or minter | any | 524,288 | `n`, `items` (list or listings file id); `kinds` | 5 |
 | `items` | the signer of the deploy or series that names it | the signer's own address | 8,388,608 | `n`, `items` (1 to 10,000 entries) | 5.1 (from Dogecoin 6,520,880) |
 | `offer` | owner or minter (holding the item) | the signer's own address | 4,096 | `item`; `price` + `psbt` (none: take the offer down) | 6 |
-| `update` | owner | any | 4,096 | any of `from`, `fee_bps`, `fee_min`, `pay_to`, `saves`, `name` | 9.1 |
+| `update` | owner | any | 4,096 | any of `from`, `fee_bps`, `fee_min`, `pay_to`, `saves` | 9.1 |
 | `minters` | owner | any | 4,096 | `add` and/or `remove` | 9.2 |
 | `owner` | owner | any | 4,096 | `to` | 9.3 |
 | `close` | owner | any | 4,096 | none | 9.4 |
