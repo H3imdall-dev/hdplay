@@ -1158,7 +1158,7 @@ Guide by @heimdall_bull on X and @the_wizard on Arcade.
 12. **Go live:** inscribe the real `series` with `n` 1 and no `test`. From that block the test items are inactive;
     tag, settings, owner and `pay_to` carry on. Test items still at the owner's address may be listed again in it.
 13. **Get played within 262,800 blocks (about 6 months) of the deploy.** One real opening, market sale of a listed item or
-    mint keeps the game forever. Test actions, and a Dogemap sold with its world, don't count. A lapsed game's tag is freed. (Coming: each tag and each game name claimed only once, for good: spec section 1.4.)
+    mint keeps the game forever. Test actions, and a Dogemap sold with its world, don't count. A lapsed game's tag and name are freed; until then no other game can take either.
 14. Later: more `series` (each `n` fixed once real), `minters` so the owner key can stay offline, `owner` to hand the
     game over, `close` to end making for good (players keep everything).
 
@@ -1464,15 +1464,12 @@ fee, a fixed deploy) should put a field of its own in it, such as `"nonce"`, tha
 
 - 1 to 32 characters: lowercase `a-z`, digits `0-9` and `-`, not starting with `-`.
 - The **first valid deploy** of a tag owns it. A later deploy of the same tag is ignored while the first is live.
-- A tag is free again when its game lapses (section 3). A closed game still holds its tag.
-- **Coming: each tag and each game name is claimed only once.** Proposed, not in force yet; it will
-  apply from a block height set when it ships, and this guide will give the height then. From that height:
-  - a tag, once a valid deploy has claimed it, is **never free again**, even when its game lapses;
-  - a game's `name` (compared with capitals ignored, spaces cut off both ends and runs of spaces read as one) is
-    claimed by the first game to use it, in its deploy or an `update`, and stays that game's. A deploy whose name is
-    already claimed is ignored; an `update` to a claimed name skips the name (the rest still counts);
-  - names and tags of games deployed before the height are claimed in the order of their deploys.
-  It can't stop look-alike names (`D0geCraft`): players should still check the tag and the deploy id.
+- **A game's name is held the same way** (from Dogecoin block 6,520,880). Names are compared with capitals ignored, spaces cut off both ends and runs
+  of spaces read as one. While a game is live, its name is its own: a deploy whose name a live game holds is ignored
+  (its tag stays free), and an `update` to a name another live game holds skips the name (the rest still counts).
+- A game holds its tag and name for as long as it's live. If it lapses (nothing built within 262,800 blocks, section
+  3), **both are free again** for a new deploy. A built game never lapses, and a closed game still holds both.
+- This can't stop look-alike names (`D0geCraft`): players should still check the tag and the deploy id.
 
 #### 1.5 Units
 
@@ -1622,7 +1619,7 @@ Claims a tag and launches the game with its series 1. Signed by the creator, who
 
 - it is at most 524,288 bytes;
 - `v` is 1;
-- the tag is free (never deployed, or its game lapsed);
+- the tag is free, and no live game holds its `name` (section 1.4);
 - `name` is valid, `fee_bps` is 0 to 5000, `fee_min` reads as DOGE, `pay_to` (if given) is a valid Dogecoin
   address, and `saves` (if given) is valid (section 8). **One bad setting and the whole deploy is ignored**;
 - `test` is `true`, `false` or left out, and `series` is an object with valid `kinds`;
@@ -1636,7 +1633,7 @@ A deploy that didn't count can't be inscribed again as it was (section 1.3): fix
 deploy. Built means at least one of these on an item of a **real** series: an opening, a market sale of a listed item,
 or a mint. (A Dogemap sold with its world doesn't count as built.) Once built, a game never lapses.
 
-A lapsed game is ignored from that block on, for good: its items are `inactive`, and its tag is free for a new deploy.
+A lapsed game is ignored from that block on, for good: its items are `inactive`, and its tag and name are free for a new deploy.
 A test deploy starts the same clock. Testing doesn't stop the clock; going live does. `explorer.hdplay` shows
 `lapses_at` until the game is built.
 
@@ -1829,7 +1826,7 @@ one of its items replaces that item's offer as usual.
 A file isn't used up when it is named. The same file may be named again: by a test series and then by the real series
 with the same `n`, or by a deploy that is retried after it didn't count. **At most 4 uses count**: a deploy or series by
 the file's own signer, for its own tag and `n`, that reads the file (whether or not it then counts). It reads the
-file only once its own earlier checks pass: for a deploy, `v` is 1, the tag is free, its settings, `saves`, `test`
+file only once its own earlier checks pass: for a deploy, `v` is 1, the tag and name are free, its settings, `saves`, `test`
 and `kinds` are valid; for a series, the game is live and not closed, the signer is the owner or a minter, `n` and
 `test` are valid, no real series `n` exists yet, and `kinds` is valid. One that fails before that uses nothing. A fifth is ignored, as if it had no items. Anything
 naming the file that isn't by its signer, or is for another tag or `n`, doesn't count as a use (and counts for nothing
@@ -2111,8 +2108,8 @@ Changes settings **from a block on**. Saves and listings made before it keep the
 - While the game has only **test** series (or none), `fee_bps` and `fee_min` may go up as well as down (`fee_bps` at
   most 5000), so the real fee can be set when the game goes live. Once its first **real** series is in, they may only
   go **down**; a higher value is ignored (the rest of the update still counts).
-- `pay_to` (a valid address), `saves.max` (games with saves only) and `name` (1 to 64 characters: it can't be emptied)
-  may change.
+- `pay_to` (a valid address), `saves.max` (games with saves only) and `name` (1 to 64 characters: it can't be emptied,
+  nor take a name another live game holds, section 1.4) may change.
 - `"saves": {"carry": true}` turns carry on, from `from` (section 8.4); it can't be turned off. `saves.on`,
   `saves.from` and `saves.slots` can't change, and a game without saves can't gain them by update in v1.
 - Any field that isn't valid is skipped; the others still count. An update that changes nothing adds nothing.
@@ -2523,7 +2520,7 @@ Yes, in a series they sign themselves, with items they inscribed to their own ad
 items in their series, and the owner can't put theirs.
 
 **My game lapsed. Can I use the same items again?**
-Yes, as long as they never left your address: deploy again (the tag is free) and list them. Everything from their old
+Yes, as long as they never left your address: deploy again (the tag and name are free) and list them. Everything from their old
 life is wiped.
 
 **What does "built" mean, and why does it matter?**
